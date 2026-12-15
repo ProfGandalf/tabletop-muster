@@ -128,6 +128,12 @@
             author.classList.toggle('d-none', !u.isCustom);
             author.textContent = u.isCustom ? `Custom unit${u.authorName ? ' by ' + u.authorName : ''}` : '';
 
+            const edit = slot('edit');
+            if (edit) {
+                edit.classList.toggle('d-none', !u.isCustom);
+                edit.href = u.isCustom ? `/Units/Edit?id=${encodeURIComponent(u.id)}` : '#';
+            }
+
             const table = slot('stats');
             const head = table.querySelector('thead tr');
             const body = table.querySelector('tbody tr');

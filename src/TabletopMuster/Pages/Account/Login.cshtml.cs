@@ -5,9 +5,8 @@ using Microsoft.AspNetCore.Identity;
 
 namespace TabletopMuster.Pages.Account;
 
-// FRONTEND STUB: the form fields and validation rules below are what Login.cshtml binds to.
+// The form fields and validation rules below are what Login.cshtml binds to.
 // Keep the property names, or change them together with the view.
-// BACKEND TODO: inject SignInManager<...> and implement OnPostAsync.
 public class LoginModel : PageModel
 {
     private readonly UserManager<IdentityUser> _userManager;

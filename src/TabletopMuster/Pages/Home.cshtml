@@ -24,6 +24,7 @@
         <h1 class="page-title">@Model.SelectedSystem.Name</h1>
     </div>
     <div class="page-actions">
+        <a class="btn btn-outline-light" asp-page="/Units/Edit" asp-route-system="@Model.SystemId">New custom unit</a>
         <button type="button" class="btn btn-outline-light" data-bs-toggle="modal" data-bs-target="#importModal">Import list</button>
         <a class="btn btn-accent" asp-page="/ArmyLists/Edit" asp-route-system="@Model.SystemId">New army list</a>
     </div>
@@ -121,6 +122,18 @@
                             <span class="text-muted-app small">Edited @l.UpdatedAt.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</span>
                             <div class="d-flex gap-2">
                                 <a class="btn btn-sm btn-outline-light" asp-page="/ArmyLists/Edit" asp-route-id="@l.Id" asp-route-system="@Model.SystemId">Edit</a>
+                                <div class="dropdown">
+                                    <button type="button" class="btn btn-sm btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions for @l.Name">More</button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <form method="post" asp-page-handler="Copy" asp-route-id="@l.Id" asp-route-system="@Model.SystemId">
+                                                <button type="submit" class="dropdown-item">Copy</button>
+                                            </form>
+                                        </li>
+                                        <li><a class="dropdown-item" asp-page="/ArmyLists/Print" asp-route-id="@l.Id" target="_blank">Print</a></li>
+                                        <li><a class="dropdown-item" asp-page="/Home" asp-page-handler="Export" asp-route-id="@l.Id">Export (JSON)</a></li>
+                                    </ul>
+                                </div>
                                 <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal"
                                         data-list-id="@l.Id" data-list-name="@l.Name">Delete</button>
                             </div>
@@ -138,7 +151,8 @@
         {
             <div class="empty-state">
                 <h2 class="h5">No units in @Model.SelectedSystem.Name yet</h2>
-                <p>The catalogue for this system is empty.</p>
+                <p>The catalogue for this system is empty. You can add your own units.</p>
+                <a class="btn btn-accent" asp-page="/Units/Edit" asp-route-system="@Model.SystemId">New custom unit</a>
             </div>
         }
         else
@@ -211,6 +225,7 @@
                         <div class="unit-art unit-art-lg" data-u-art></div>
                         <p class="unit-modal-points"><span data-u-points></span> pts</p>
                         <p class="small text-muted-app mb-0 d-none" data-u-author></p>
+                        <a class="btn btn-sm btn-outline-light mt-2 d-none" href="#" data-u-edit>Edit unit</a>
                     </div>
                     <div class="col-md-7">
                         <h3 class="modal-section-title">Stats</h3>
@@ -239,7 +254,8 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="text-muted-app small">The list is added to <strong>@Model.SelectedSystem.Name</strong> and marked as imported.</p>
+                    <p class="text-muted-app small">The list is added to <strong>@Model.SelectedSystem.Name</strong> and marked as imported.
+                        Use a JSON file exported from Tabletop Muster (army list → More → Export).</p>
                     <label asp-for="ImportFile" class="form-label">Choose a file</label>
                     <input asp-for="ImportFile" type="file" class="form-control" accept=".json,.txt" />
                     <div class="or-divider"><span>or paste it</span></div>

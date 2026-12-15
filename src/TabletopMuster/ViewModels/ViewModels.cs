@@ -101,6 +101,10 @@ public class ArmyListInput
 public class ArmyListEntryInput
 {
     public int UnitId { get; set; }
+
+    /// <summary>Number of models in this squad (US-10). Doesn't change the squad's points cost.</summary>
+    [Range(1, 100, ErrorMessage = "A squad must have between 1 and 100 models.")]
+    public int ModelCount { get; set; } = 1;
 }
 
 /// <summary>Model for the _UnitCard partial. Picker = compact row with an "Add" button (army list editor).</summary>

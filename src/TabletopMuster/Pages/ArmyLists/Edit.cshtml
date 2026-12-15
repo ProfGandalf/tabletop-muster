@@ -18,7 +18,7 @@
     {
         categories,
         units = Model.Units.Select(u => new { u.Id, u.Name, u.Category, u.Points, u.FactionId, u.IsCustom }),
-        entries = Model.Input.Entries.Select(e => e.UnitId),
+        entries = Model.Input.Entries.Select(e => new { e.UnitId, e.ModelCount }),
     }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 }
 
@@ -134,7 +134,7 @@
         <button type="submit" class="btn btn-accent">@(Model.IsNew ? "Create" : "Save")</button>
     </div>
 
-    @* army-list-editor.js writes one hidden Input.Entries[i].UnitId field per squad here on submit. *@
+    @* army-list-editor.js writes hidden Input.Entries[i].UnitId and Input.Entries[i].ModelCount fields per squad here on submit. *@
     <div data-hidden-entries></div>
 </form>
 

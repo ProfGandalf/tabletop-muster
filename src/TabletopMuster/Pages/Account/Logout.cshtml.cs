@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace TabletopMuster.Pages.Account;
 
-// FRONTEND STUB: the "Log out" item in the user menu posts here.
+// The "Log out" item in the user menu posts here.
 public class LogoutModel : PageModel
 {
     private readonly SignInManager<IdentityUser> _signInManager;

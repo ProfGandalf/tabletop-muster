@@ -1,0 +1,133 @@
+@page
+@model TabletopMuster.Pages.Units.EditModel
+@{
+    var title = Model.IsNew ? "New custom unit" : Model.Input.Name;
+    ViewData["Title"] = title;
+    Layout = "_AppLayout";
+}
+
+<a class="back-link" asp-page="/Home" asp-route-system="@Model.SystemId" asp-fragment="catalogue">← Back to the unit catalogue</a>
+
+<div class="page-head">
+    <div class="min-w-0">
+        <p class="eyebrow">@Model.SelectedSystem.Name · custom unit</p>
+        <h1 class="page-title">@title</h1>
+    </div>
+</div>
+
+<form method="post" asp-route-id="@Model.Id" asp-route-system="@Model.SystemId" enctype="multipart/form-data" class="editor-form" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-summary" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <section class="panel" aria-labelledby="unit-details-title">
+                <h2 class="panel-title" id="unit-details-title">Unit details</h2>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input asp-for="Input.Name" class="form-control" placeholder="Unit name" autocomplete="off" />
+                            <label asp-for="Input.Name"></label>
+                        </div>
+                        <span asp-validation-for="Input.Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <select asp-for="Input.FactionId" class="form-select"
+                                    asp-items="@(new SelectList(Model.Factions, "Id", "Name"))">
+                                <option value="">Choose a faction</option>
+                            </select>
+                            <label asp-for="Input.FactionId"></label>
+                        </div>
+                        <span asp-validation-for="Input.FactionId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input asp-for="Input.Category" class="form-control" placeholder="Category" list="category-options" autocomplete="off" />
+                            <label asp-for="Input.Category"></label>
+                        </div>
+                        <datalist id="category-options">
+                            @foreach (var c in Model.SelectedSystem.Categories)
+                            {
+                                <option value="@c"></option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="Input.Category" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating">
+                            <input asp-for="Input.Points" class="form-control" type="number" min="0" max="10000" step="5" placeholder="100" />
+                            <label asp-for="Input.Points"></label>
+                        </div>
+                        <span asp-validation-for="Input.Points" class="text-danger small"></span>
+                    </div>
+                </div>
+            </section>
+
+            @if (Model.SelectedSystem.Stats.Count > 0)
+            {
+                <section class="panel mt-4" aria-labelledby="unit-stats-title">
+                    <h2 class="panel-title" id="unit-stats-title">Stats</h2>
+                    <div class="row g-3">
+                        @foreach (var s in Model.SelectedSystem.Stats)
+                        {
+                            <div class="col-6 col-md-4 col-xl-2">
+                                <div class="form-floating">
+                                    <input id="stat-@s.Key" name="Input.Stats[@s.Key]" value="@Model.Input.Stats.GetValueOrDefault(s.Key)"
+                                           class="form-control" maxlength="10" placeholder="@s.Key" title="@s.Name" autocomplete="off" />
+                                    <label for="stat-@s.Key" title="@s.Name">@s.Key</label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+
+            <section class="panel mt-4" aria-labelledby="unit-rules-title">
+                <h2 class="panel-title" id="unit-rules-title">Rules</h2>
+                <label asp-for="Input.Rules" class="visually-hidden"></label>
+                <textarea asp-for="Input.Rules" class="form-control" rows="5" placeholder="Abilities and special rules, one per line"></textarea>
+                <span asp-validation-for="Input.Rules" class="text-danger small"></span>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="sticky-col">
+                <section class="panel" aria-labelledby="unit-picture-title">
+                    <h2 class="panel-title" id="unit-picture-title">Picture</h2>
+                    @if (Model.ImageUrl is not null)
+                    {
+                        <div class="unit-art mb-3"><img src="@Model.ImageUrl" alt="Current picture of @Model.Input.Name" /></div>
+                        <div class="form-check mb-3">
+                            <input asp-for="Input.RemoveImage" class="form-check-input" />
+                            <label asp-for="Input.RemoveImage" class="form-check-label"></label>
+                        </div>
+                    }
+                    <label asp-for="Input.Image" class="form-label"></label>
+                    <input asp-for="Input.Image" type="file" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp" />
+                    <div class="form-text">PNG, JPEG, GIF or WebP, up to 1 MB.</div>
+                    <span asp-validation-for="Input.Image" class="text-danger small"></span>
+
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="submit" class="btn btn-accent">@(Model.IsNew ? "Create unit" : "Save changes")</button>
+                        <a class="btn btn-outline-light" asp-page="/Home" asp-route-system="@Model.SystemId" asp-fragment="catalogue">Cancel</a>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!Model.IsNew)
+{
+    <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id" class="mt-4" data-confirm="Delete this custom unit? This can't be undone.">
+        <button type="submit" class="btn btn-outline-danger">Delete unit</button>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('form[data-confirm]').forEach(f =>
+            f.addEventListener('submit', e => { if (!confirm(f.dataset.confirm)) e.preventDefault(); }));
+    </script>
+}

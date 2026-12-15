@@ -832,3 +832,21 @@ html.app-html[data-bs-theme="dark"] {
         padding-bottom: 5rem;
     }
 }
+
+/* ---------- Army list editor: models per squad (US-10) ---------- */
+.entry-models {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.35rem;
+}
+
+.entry-models-label {
+    font-size: 0.8rem;
+    opacity: 0.75;
+}
+
+.entry-models input {
+    width: 4.25rem;
+}

@@ -253,6 +253,11 @@ namespace TabletopMuster.Migrations
                     b.Property<int>("ArmyListId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("ModelCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(1);
+
                     b.Property<int>("UnitId")
                         .HasColumnType("INTEGER");
 
@@ -280,7 +285,8 @@ namespace TabletopMuster.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("GameSystemId");
+                    b.HasIndex("GameSystemId", "Name")
+                        .IsUnique();
 
                     b.ToTable("Factions");
                 });
@@ -307,6 +313,9 @@ namespace TabletopMuster.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("GameSystems");
                 });

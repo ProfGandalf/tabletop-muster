@@ -1,18 +1,32 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TabletopMuster.Data.Repositories;
+using TabletopMuster.Services;
 using TabletopMuster.ViewModels;
 
 namespace TabletopMuster.Pages.ArmyLists;
 
-// FRONTEND STUB: the army list editor. /ArmyLists/Edit?system=1 creates a new list,
-// /ArmyLists/Edit?id=5 edits an existing one.
+// The army list editor. /ArmyLists/Edit?system=1 creates a new list, /ArmyLists/Edit?id=5 edits an existing one.
 // The browser keeps the points total up to date; on save the whole list arrives in Input
-// (one Input.Entries item per squad).
-// BACKEND TODO: replace the SampleData calls, save in OnPostAsync, and require login for this page.
-
+// (one Input.Entries item per squad) and the server validates it and recalculates the points.
 [Authorize]
 public class EditModel : SystemScopedPageModel
 {
+    private readonly IArmyListRepository _lists;
+    private readonly IFactionRepository _factions;
+    private readonly IUnitRepository _units;
+    private readonly ArmyListService _armyLists;
+
+    public EditModel(IGameSystemRepository systems, IArmyListRepository lists, IFactionRepository factions,
+        IUnitRepository units, ArmyListService armyLists)
+        : base(systems)
+    {
+        _lists = lists;
+        _factions = factions;
+        _units = units;
+        _armyLists = armyLists;
+    }
+
     [BindProperty(SupportsGet = true)]
     public int? Id { get; set; }
 
@@ -29,48 +43,81 @@ public class EditModel : SystemScopedPageModel
     // Switching system in the middle of editing would lose the list, so the navbar shows it as text.
     public override bool AllowSystemSwitch => false;
 
-    public IActionResult OnGet()
+    public async Task<IActionResult> OnGetAsync()
     {
         if (Id is not null)
         {
-            // BACKEND TODO: load the list only if it belongs to the current user; otherwise NotFound().
-            var found = SampleData.FindArmyList(Id.Value);
-            if (found is null)
+            // Only the owner can open a list; anyone else gets 404.
+            var list = await _lists.GetOwnedAsync(Id.Value, CurrentUserId);
+            if (list is null)
             {
                 return NotFound();
             }
 
-            SystemId = found.Value.SystemId;
-            Input = found.Value.Input;
+            SystemId = list.Faction.GameSystemId;
+            Input = VmMapper.ToInput(list);
         }
 
-        LoadPageData();
+        await LoadPageDataAsync();
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        LoadPageData();
+        if (Id is not null)
+        {
+            var list = await _lists.GetOwnedAsync(Id.Value, CurrentUserId);
+            if (list is null)
+            {
+                return NotFound();
+            }
+
+            SystemId = list.Faction.GameSystemId;
+        }
+
+        await LoadPageDataAsync();
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
-        // BACKEND TODO:
-        //  - check that Input.FactionId belongs to the selected system and every entry's unit
-        //    belongs to that faction (built-in or the user's own custom unit);
-        //  - recalculate the points total on the server (don't trust the browser);
-        //  - create a new list (IsNew) or update list Id (only if it belongs to the current user).
-        // Going over the points limit is allowed: the list is saved and shown with a warning.
-        await Task.CompletedTask;
-        TempData["StatusMessage"] = $"\"{Input.Name}\" is not saved yet: the backend is not connected.";
+        if (SystemId is null)
+        {
+            ModelState.AddModelError(string.Empty, "There is no game system to build an army list in.");
+            return Page();
+        }
+
+        var result = await _armyLists.SaveAsync(CurrentUserId, SystemId.Value, Id, Input);
+        if (result.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (!result.Succeeded)
+        {
+            foreach (var (key, message) in result.Errors)
+            {
+                ModelState.AddModelError(key, message);
+            }
+
+            return Page();
+        }
+
+        var saved = result.Value!;
+        TempData["StatusMessage"] = $"Saved \"{saved.Name}\": " +
+            ArmyListService.DescribePoints(ArmyListService.CalculatePoints(saved.Entries), saved.PointsLimit);
         return RedirectToPage("/Home", null, new { system = SystemId }, "lists");
     }
 
-    private void LoadPageData()
+    private async Task LoadPageDataAsync()
     {
-        LoadSystems();
-        Factions = SampleData.FactionsForSystem(SelectedSystem.Id);
-        Units = SampleData.UnitsForSystem(SelectedSystem.Id);
+        await LoadSystemsAsync();
+        if (SystemId is null)
+        {
+            return;
+        }
+
+        Factions = (await _factions.GetBySystemAsync(SystemId.Value)).Select(VmMapper.ToVm).ToList();
+        Units = (await _units.GetAvailableForSystemAsync(SystemId.Value, CurrentUserId)).Select(VmMapper.ToVm).ToList();
     }
 }

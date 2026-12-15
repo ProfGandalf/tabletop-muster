@@ -21,4 +21,26 @@ C# (.NET 10), ASP.NET Core Razor Pages, Entity Framework Core, SQLite, ASP.NET C
 dotnet run --urls http://0.0.0.0:5000
 ```
 
-The app will be available at `http://localhost:5000`.
+Run it from `src/TabletopMuster`. The app will be available at `http://localhost:5000`.
+
+On first start the app creates the SQLite database (`src/TabletopMuster/database/tabletop.db`), applies all
+EF Core migrations and seeds the built-in catalogue (2 game systems, 5 factions, 21 units). Delete the
+`database` folder to start over with a clean database.
+
+## Features
+
+- Registration, login and logout (ASP.NET Core Identity)
+- Unit catalogue per game system and faction, with search and filters
+- Army lists: create, edit, delete; automatic point calculation (checked again on the server) and a warning when the points limit is exceeded
+- Custom (homebrew) units with stats, rules and an optional picture, usable in army lists of their faction; visible only to their author
+- Number of models per squad
+- Copying, printing and exporting army lists (JSON); importing an exported list
+- Each user sees and changes only their own army lists and custom units
+
+## Running the tests
+
+```bash
+dotnet test
+```
+
+The tests (`tests/TabletopMuster.Tests`) check the army list logic against an in-memory SQLite database.

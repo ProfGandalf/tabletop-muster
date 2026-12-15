@@ -1,0 +1,122 @@
+@page
+@model TabletopMuster.Pages.ArmyLists.PrintModel
+@using System.Globalization
+@{
+    Layout = null;
+    var l = Model.List;
+    var over = l.PointsTotal > l.PointsLimit;
+    var uniqueUnits = Model.Rows.Select(r => r.Unit).DistinctBy(u => u.Id).ToList();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@l.Name - TabletopMuster</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { padding: 2rem; color: #000; background: #fff; }
+        .print-meta { color: #444; }
+        .rules { white-space: pre-line; }
+        .unit-block { break-inside: avoid; }
+        @@media print {
+            body { padding: 0; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print d-flex gap-2 mb-4">
+        <button type="button" class="btn btn-primary" id="print-btn">Print</button>
+        <a class="btn btn-outline-secondary" asp-page="/ArmyLists/Edit" asp-route-id="@l.Id">Back to the editor</a>
+        <a class="btn btn-outline-secondary" asp-page="/Home" asp-route-system="@Model.System.Id" asp-fragment="lists">Army lists</a>
+    </div>
+
+    <header class="mb-4">
+        <h1 class="h2 mb-1">@l.Name</h1>
+        <p class="print-meta mb-1">@Model.System.Name · @l.FactionName@(l.IsImported ? " · imported" : "")</p>
+        <p class="mb-0">
+            <strong>@l.PointsTotal / @l.PointsLimit pts</strong>
+            @if (over)
+            {
+                <span class="text-danger fw-bold">(@(l.PointsTotal - l.PointsLimit) points over the limit)</span>
+            }
+            else
+            {
+                <span class="print-meta">(@(l.PointsLimit - l.PointsTotal) points left)</span>
+            }
+        </p>
+    </header>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <p>This army list has no units.</p>
+    }
+    else
+    {
+        <table class="table table-sm table-bordered align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Unit</th>
+                    <th scope="col">Category</th>
+                    <th scope="col" class="text-end">Squads</th>
+                    <th scope="col" class="text-end">Models / squad</th>
+                    <th scope="col" class="text-end">Points</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@r.Unit.Name@(r.Unit.IsCustom ? " (custom)" : "")</td>
+                        <td>@r.Unit.Category</td>
+                        <td class="text-end">@r.Squads</td>
+                        <td class="text-end">@r.ModelsPerSquad</td>
+                        <td class="text-end">@r.Points</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="4" class="text-end">Total (@l.UnitCount @(l.UnitCount == 1 ? "unit" : "units"))</th>
+                    <th class="text-end">@l.PointsTotal</th>
+                </tr>
+            </tfoot>
+        </table>
+
+        <h2 class="h4 mt-4">Unit profiles</h2>
+        @foreach (var u in uniqueUnits)
+        {
+            <section class="unit-block mb-3">
+                <h3 class="h6 mb-1">@u.Name <span class="print-meta fw-normal">· @u.Category · @u.Points pts</span></h3>
+                <table class="table table-sm table-bordered w-auto mb-1">
+                    <thead>
+                        <tr>
+                            @foreach (var s in Model.System.Stats)
+                            {
+                                <th scope="col" title="@s.Name">@s.Key</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            @foreach (var s in Model.System.Stats)
+                            {
+                                <td>@(u.Stats.TryGetValue(s.Key, out var v) ? v : "–")</td>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+                @if (!string.IsNullOrWhiteSpace(u.Rules))
+                {
+                    <p class="rules small mb-0">@u.Rules</p>
+                }
+            </section>
+        }
+    }
+
+    <p class="print-meta small mt-4">Printed from Tabletop Muster · edited @l.UpdatedAt.ToString("d MMM yyyy", CultureInfo.InvariantCulture)</p>
+
+    <script src="~/js/print.js" asp-append-version="true"></script>
+</body>
+</html>

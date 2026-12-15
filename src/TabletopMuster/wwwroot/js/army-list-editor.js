@@ -1,6 +1,6 @@
 // Army list editor: add/remove units, live points total and limit warning.
-// The list lives in `entries` (one unit id per squad) and is written into hidden
-// Input.Entries[i].UnitId fields when the form is submitted.
+// The list lives in `entries` (one { unitId, modelCount } per squad) and is written into hidden
+// Input.Entries[i].UnitId / Input.Entries[i].ModelCount fields when the form is submitted.
 (() => {
     'use strict';
 
@@ -11,7 +11,9 @@
     const data = JSON.parse(dataEl.textContent);
     const units = new Map(data.units.map(u => [u.id, u]));
     const categoryOrder = data.categories;
-    let entries = data.entries.filter(id => units.has(id));
+    let entries = data.entries
+        .filter(e => units.has(e.unitId))
+        .map(e => ({ unitId: e.unitId, modelCount: e.modelCount || 1 }));
 
     const $ = sel => form.querySelector(sel);
     const factionSelect = $('[data-faction-select]');
@@ -27,7 +29,8 @@
     const hiddenEntries = $('[data-hidden-entries]');
 
     const limit = () => Math.max(0, parseInt(limitInput.value, 10) || 0);
-    const total = () => entries.reduce((sum, id) => sum + units.get(id).points, 0);
+    const total = () => entries.reduce((sum, e) => sum + units.get(e.unitId).points, 0);
+    const clampModels = v => Math.min(100, Math.max(1, parseInt(v, 10) || 1));
     const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
     function el(tag, className, text) {
@@ -47,7 +50,7 @@
 
     function renderEntries() {
         const counts = new Map();
-        entries.forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
+        entries.forEach(e => counts.set(e.unitId, (counts.get(e.unitId) || 0) + 1));
 
         const sorted = [...counts.keys()].map(id => units.get(id)).sort((a, b) =>
             categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category) || a.name.localeCompare(b.name));
@@ -65,6 +68,22 @@
             const info = el('div', 'entry-info');
             info.appendChild(el('div', 'entry-name', u.name));
             info.appendChild(el('div', 'entry-meta', `${u.points} pts each`));
+
+            // One "models" box per squad of this unit (US-10).
+            const models = el('div', 'entry-models');
+            models.appendChild(el('span', 'entry-models-label', 'Models:'));
+            entries.forEach((e, i) => {
+                if (e.unitId !== u.id) return;
+                const input = el('input', 'form-control form-control-sm');
+                input.type = 'number';
+                input.min = '1';
+                input.max = '100';
+                input.value = e.modelCount;
+                input.dataset.modelsFor = i;
+                input.setAttribute('aria-label', `Models in ${u.name} squad`);
+                models.appendChild(input);
+            });
+            info.appendChild(models);
 
             const stepper = el('div', 'qty-stepper');
             stepper.appendChild(stepButton('−', 'data-remove-one', u.id, `Remove one ${u.name}`));
@@ -123,13 +142,16 @@
     form.addEventListener('click', e => {
         const add = e.target.closest('[data-add-unit]');
         if (add) {
-            entries.push(Number(add.dataset.addUnit));
+            const unitId = Number(add.dataset.addUnit);
+            const previous = [...entries].reverse().find(e => e.unitId === unitId);
+            entries.push({ unitId, modelCount: previous ? previous.modelCount : 1 });
             render();
             return;
         }
         const remove = e.target.closest('[data-remove-one]');
         if (remove) {
-            const i = entries.lastIndexOf(Number(remove.dataset.removeOne));
+            const unitId = Number(remove.dataset.removeOne);
+            const i = entries.findLastIndex(e => e.unitId === unitId);
             if (i >= 0) entries.splice(i, 1);
             render();
             return;
@@ -155,18 +177,33 @@
         renderPicker();
     });
 
+    entriesEl.addEventListener('input', e => {
+        const input = e.target.closest('[data-models-for]');
+        if (!input) return;
+        const entry = entries[Number(input.dataset.modelsFor)];
+        if (entry) entry.modelCount = clampModels(input.value);
+    });
+    entriesEl.addEventListener('change', e => {
+        const input = e.target.closest('[data-models-for]');
+        if (input) input.value = clampModels(input.value);
+    });
+
     limitInput.addEventListener('input', renderPoints);
     pickerSearch.addEventListener('input', renderPicker);
     pickerCategory.addEventListener('input', renderPicker);
 
     form.addEventListener('submit', () => {
         hiddenEntries.replaceChildren();
-        entries.forEach((id, i) => {
+        const hidden = (name, value) => {
             const input = document.createElement('input');
             input.type = 'hidden';
-            input.name = `Input.Entries[${i}].UnitId`;
-            input.value = id;
+            input.name = name;
+            input.value = value;
             hiddenEntries.appendChild(input);
+        };
+        entries.forEach((e, i) => {
+            hidden(`Input.Entries[${i}].UnitId`, e.unitId);
+            hidden(`Input.Entries[${i}].ModelCount`, e.modelCount);
         });
     });
 
